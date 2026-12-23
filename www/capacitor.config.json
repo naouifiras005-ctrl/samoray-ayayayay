@@ -1,0 +1,8 @@
+{
+  "appId": "com.lehmaz.horror1996",
+  "appName": "Escape From Lehmaz",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

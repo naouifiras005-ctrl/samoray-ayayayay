@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>الهروب من لحماز - المدرسة المهجورة | Escape from Lehmaz</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020101;
+            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+            color: #e5e5e5;
+            touch-action: none;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ================= تأثيرات الشاشة السينمائية ================= */
+        #vhs-grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            opacity: 0.085;
+            background-image:
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.09) 0px, rgba(0,0,0,0.09) 1px, transparent 2px, transparent 4px),
+                radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1px);
+            background-size: 100% 4px, 6px 6px;
+            animation: grainShift 0.18s steps(4) infinite;
+        }
+
+        @keyframes grainShift {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-2px, 1px); }
+            50% { transform: translate(2px, -2px); }
+            75% { transform: translate(-1px, 2px); }
+            100% { transform: translate(1px, -1px); }
+        }
+
+        #blood-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 32;
+            background: radial-gradient(circle at center, transparent 38%, rgba(0, 0, 0, 0.85) 100%);
+        }
+
+        #danger-pulse {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 34;
+            box-shadow: inset 0 0 110px rgba(220, 20, 20, 0);
+            transition: box-shadow 0.09s ease-out;
+        }
+
+        #glitch-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 36;
+            opacity: 0;
+            mix-blend-mode: screen;
+            background:
+                linear-gradient(90deg, rgba(255,0,0,0.24), transparent 35%, rgba(0,255,255,0.18)),
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.16) 0 2px, transparent 2px 7px);
+        }
+
+        #jumpscare-flash {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, rgba(210,0,0,0.97) 0%, rgba(4,0,0,1) 100%);
+            z-index: 95;
+            opacity: 0;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #ff1e1e;
+            text-shadow: 0 0 45px #000;
+            overflow: hidden;
+        }
+
+        #jumpscare-flash.active {
+            animation: jumpscareStrobe 0.11s infinite alternate;
+        }
+
+        @keyframes jumpscareStrobe {
+            0% {
+                background: radial-gradient(circle, rgba(235, 10, 10, 0.98) 0%, rgba(18, 0, 0, 1) 100%);
+                filter: contrast(1.5) saturate(1.8);
+            }
+            100% {
+                background: radial-gradient(circle, rgba(60, 0, 0, 0.99) 0%, rgba(0, 0, 0, 1) 100%);
+                filter: contrast(2.2) saturate(2.4);
+            }
+        }
+
+        #jumpscare-face-img {
+            width: min(76vw, 440px);
+            height: min(76vw, 440px);
+            object-fit: cover;
+            border-radius: 18px;
+            border: 4px solid #ff1e1e;
+            box-shadow: 0 0 70px rgba(255, 0, 0, 0.95), inset 0 0 45px #000;
+            transform: scale(1.05);
+            transition: transform 0.08s linear;
+        }
+
+        #jumpscare-quote {
+            margin-top: 12px;
+            padding: 6px 18px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #ef4444;
+            border-radius: 10px;
+            letter-spacing: 0.04em;
+        }
+
+        /* ================= الشاشات ================= */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, rgba(44, 0, 0, 0.92) 0%, rgba(2, 0, 0, 0.99) 100%);
+            z-index: 100;
+            padding: 18px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .lang-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .lang-btn {
+            background: rgba(20, 8, 8, 0.85);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .lang-btn.active, .lang-btn:hover {
+            background: #991b1b;
+            color: #fff;
+            border-color: #f87171;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.65);
+        }
+
+        .title-blood {
+            font-size: clamp(2rem, 5.8vw, 4.3rem);
+            font-weight: 900;
+            color: #b91c1c;
+            text-shadow: 0 0 28px rgba(220, 38, 38, 0.95), 0 6px 12px #000;
+            margin-bottom: 4px;
+            animation: flickerTitle 3.4s infinite alternate;
+        }
+
+        .subtitle-school {
+            font-size: clamp(1.05rem, 2.5vw, 1.55rem);
+            font-weight: 700;
+            color: #fca5a5;
+            margin-bottom: 12px;
+        }
+
+        @keyframes flickerTitle {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.28; }
+        }
+
+        .headphones-note {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(127, 29, 29, 0.35);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .story-text {
+            max-width: 760px;
+            font-size: clamp(0.9rem, 2vw, 1.08rem);
+            line-height: 1.75;
+            color: #d4d4d4;
+            margin-bottom: 18px;
+            background: rgba(0, 0, 0, 0.68);
+            padding: 15px 20px;
+            border: 1px solid rgba(185, 28, 28, 0.45);
+            border-radius: 12px;
+            box-shadow: 0 0 24px rgba(0, 0, 0, 0.85);
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn-horror {
+            background: linear-gradient(180deg, #b91c1c 0%, #450a0a 100%);
+            color: #fff;
+            border: 2px solid #ef4444;
+            padding: 13px 34px;
+            font-size: 1.15rem;
+            font-weight: 900;
+            font-family: inherit;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 0 22px rgba(220, 38, 38, 0.55);
+            transition: transform 0.16s, box-shadow 0.16s;
+        }
+
+        .btn-horror:hover, .btn-horror:active {
+            transform: scale(1.04);
+            box-shadow: 0 0 34px rgba(239, 68, 68, 0.92);
+        }
+
+        .btn-secondary {
+            background: rgba(24, 14, 14, 0.88);
+            color: #fde68a;
+            border: 1.5px solid rgba(250, 204, 21, 0.6);
+            padding: 12px 22px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .controls-box {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 7px;
+            max-width: 860px;
+        }
+
+        .key-badge {
+            background: rgba(20, 10, 10, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #fca5a5;
+        }
+
+        /* ================= مشهد الانترو للشريكة ================= */
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 98;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, transparent 28%, transparent 66%, rgba(0,0,0,0.9) 100%);
+        }
+
+        .intro-caption-box {
+            align-self: center;
+            max-width: 800px;
+            background: rgba(10, 2, 2, 0.88);
+            border: 1px solid rgba(220, 38, 38, 0.72);
+            border-radius: 14px;
+            padding: 16px 24px;
+            text-align: center;
+            box-shadow: 0 0 28px rgba(0,0,0,0.95);
+        }
+
+        #intro-title {
+            font-size: clamp(1.3rem, 3.2vw, 2.2rem);
+            font-weight: 900;
+            color: #ef4444;
+            margin-bottom: 6px;
+        }
+
+        #intro-subtitle {
+            font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+            color: #fef2f2;
+        }
+
+        .intro-lock-badge {
+            align-self: center;
+            background: rgba(69, 10, 10, 0.85);
+            border: 1px solid rgba(239, 68, 68, 0.65);
+            color: #fecaca;
+            padding: 7px 18px;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        /* ================= واجهة اللعب (HUD) ================= */
+        #hud {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hud-panel {
+            background: rgba(12, 2, 2, 0.78);
+            border: 1px solid rgba(185, 28, 28, 0.55);
+            padding: 7px 13px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 0 14px rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+        }
+
+        .hud-actions {
+            pointer-events: auto;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .hud-mini-btn {
+            background: rgba(24, 6, 6, 0.88);
+            color: #fde68a;
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .hud-mini-btn.active {
+            background: #991b1b;
+            color: #fff;
+            border-color: #f87171;
+        }
+
+        .hud-key { color: #facc15; }
+
+        #subtitle-toast {
+            position: fixed;
+            bottom: 118px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 2, 2, 0.88);
+            border: 1px solid rgba(239, 68, 68, 0.65);
+            color: #fecaca;
+            padding: 7px 18px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #warning-indicator {
+            position: fixed;
+            top: 16%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ef4444;
+            font-size: clamp(1rem, 2.8vw, 1.45rem);
+            font-weight: 900;
+            text-shadow: 0 0 18px #dc2626, 0 2px 4px #000;
+            animation: pulseWarn 0.42s infinite alternate;
+            opacity: 0;
+            white-space: nowrap;
+        }
+
+        @keyframes pulseWarn {
+            from { transform: translateX(-50%) scale(1); opacity: 0.65; }
+            to { transform: translateX(-50%) scale(1.08); opacity: 1; }
+        }
+
+        #floor-map-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 80;
+            background: rgba(10, 4, 4, 0.95);
+            border: 2px solid #dc2626;
+            border-radius: 14px;
+            padding: 18px 24px;
+            min-width: 290px;
+            max-width: 92vw;
+            box-shadow: 0 0 35px rgba(0,0,0,0.95);
+            pointer-events: auto;
+        }
+
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            width: 100%;
+        }
+
+        .stamina-container { width: 215px; max-width: 46vw; }
+        .stamina-label { font-size: 0.82rem; margin-bottom: 4px; color: #fca5a5; font-weight: 700; }
+        .stamina-bar-bg {
+            width: 100%;
+            height: 11px;
+            background: rgba(0, 0, 0, 0.82);
+            border: 1px solid rgba(220, 38, 38, 0.55);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        #stamina-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #7f1d1d, #ef4444); }
+
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.78);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 45;
+        }
+        #crosshair.active {
+            transform: translate(-50%, -50%) scale(2.2);
+            background: #facc15;
+            box-shadow: 0 0 12px #facc15;
+        }
+
+        #interact-prompt {
+            position: fixed;
+            top: 56%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.92);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.94rem;
+            pointer-events: none;
+            z-index: 55;
+            display: none;
+            white-space: nowrap;
+        }
+
+        /* ================= تحكم اللمس للجوال / APK ================= */
+        #mobile-look-zone {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 58%;
+            height: 100%;
+            z-index: 40;
+            display: none;
+        }
+
+        #mobile-controls {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+            display: none;
+        }
+
+        #joystick-base {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            width: 122px;
+            height: 122px;
+            border-radius: 50%;
+            background: rgba(20, 5, 5, 0.52);
+            border: 2px solid rgba(220, 38, 38, 0.65);
+            pointer-events: auto;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #joystick-stick {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(239,68,68,0.9) 0%, rgba(127,29,29,0.9) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            pointer-events: none;
+        }
+
+        .mobile-action-cluster {
+            position: fixed;
+            bottom: 24px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            pointer-events: auto;
+        }
+
+        .mobile-btn {
+            min-width: 108px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.88rem;
+            color: #fff;
+            background: rgba(25, 5, 5, 0.82);
+            border: 1.5px solid rgba(220, 38, 38, 0.75);
+        }
+
+        .mobile-btn.gold { border-color: #facc15; color: #fef08a; }
+
+        /* ================= شاشة الإيقاف المؤقت ================= */
+        #pause-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(2, 0, 0, 0.86);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .apk-note {
+            max-width: 680px;
+            background: rgba(15, 10, 10, 0.85);
+            border: 1px solid rgba(250, 204, 21, 0.35);
+            color: #fde68a;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="game-canvas"></canvas>
+
+    <!-- مؤثرات الشاشة -->
+    <div id="vhs-grain"></div>
+    <div id="blood-vignette"></div>
+    <div id="danger-pulse"></div>
+    <div id="glitch-overlay"></div>
+    <div id="jumpscare-flash">
+        <img id="jumpscare-face-img" alt="Lehmaz Jumpscare" />
+        <div id="jumpscare-quote" style="font-size: clamp(1.3rem, 3.8vw, 2.5rem); font-weight: 900;">HEH... HEH... HEH...</div>
+    </div>
+    <div id="crosshair" class="hidden"></div>
+    <div id="interact-prompt"></div>
+    <div id="subtitle-toast"></div>
+
+    <!-- مشهد الانترو للشريكة (إجباري بالكامل) -->
+    <div id="intro-screen" class="hidden">
+        <div class="hud-panel" id="intro-badge" style="align-self: flex-start;">INTRO • AL-NOOR SCHOOL</div>
+        <div class="intro-caption-box">
+            <div id="intro-title"></div>
+            <div id="intro-subtitle"></div>
+        </div>
+        <div id="intro-locked-notice" class="intro-lock-badge"></div>
+    </div>
+    <div id="crosshair" class="hidden"></div>
+    <div id="interact-prompt"></div>
+    <div id="subtitle-toast"></div>
+
+    <!-- مشهد الانترو للشريكة -->
+    <div id="intro-screen" class="hidden">
+        <div class="hud-panel" id="intro-badge" style="align-self: flex-start;">INTRO • AL-NOOR SCHOOL</div>
+        <div class="intro-caption-box">
+            <div id="intro-title"></div>
+            <div id="intro-subtitle"></div>
+        </div>
+        <button id="skip-intro-btn" class="btn-secondary"></button>
+    </div>
+
+    <!-- خريطة الطوابق والأقسام -->
+    <div id="floor-map-modal" class="hidden">
+        <h3 id="map-title" style="color:#facc15; margin-bottom:10px; font-size:1.15rem;"></h3>
+        <ul id="map-list" style="list-style:none; line-height:1.85; font-size:0.95rem; color:#e5e5e5;"></ul>
+        <button id="close-map-btn" class="btn-mini-btn" style="margin-top:12px; width:100%;"></button>
+    </div>
+
+    <!-- واجهة اللعب (HUD) -->
+    <div id="hud" class="hidden">
+        <div class="hud-top">
+            <div class="hud-panel"><span id="lbl-keys"></span> <span id="keys-count" class="hud-key">0 / 3</span></div>
+            <div class="hud-panel"><span id="lbl-floor"></span> <span id="floor-indicator"></span></div>
+            <div class="hud-panel"><span id="lbl-dept"></span> <span id="dept-indicator" style="color:#fca5a5;"></span></div>
+            <div class="hud-panel" id="flashlight-status"></div>
+            <div class="hud-actions">
+                <button class="hud-mini-btn" data-lang="ar">عربي</button>
+                <button class="hud-mini-btn" data-lang="en">EN</button>
+                <button class="hud-mini-btn" data-lang="fr">FR</button>
+                <button class="hud-mini-btn" id="hud-map-btn"></button>
+                <button class="hud-mini-btn" id="hud-pause-btn"></button>
+            </div>
+        </div>
+
+        <div id="warning-indicator"></div>
+
+        <div class="hud-bottom">
+            <div class="stamina-container">
+                <div class="stamina-label" id="lbl-stamina"></div>
+                <div class="stamina-bar-bg">
+                    <div id="stamina-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تحكم اللمس للجوال / APK -->
+    <div id="mobile-look-zone"></div>
+    <div id="mobile-controls">
+        <div id="joystick-base">
+            <div id="joystick-stick"></div>
+        </div>
+        <div class="mobile-action-cluster">
+            <button class="mobile-btn gold" id="mob-interact"></button>
+            <button class="mobile-btn" id="mob-flashlight"></button>
+            <button class="mobile-btn" id="mob-sprint"></button>
+        </div>
+    </div>
+
+    <!-- شاشة الإيقاف المؤقت -->
+    <div id="pause-screen" class="hidden">
+        <h2 id="pause-title" class="title-blood" style="font-size:2.4rem;"></h2>
+        <div class="lang-bar">
+            <button class="lang-btn" data-lang="ar">العربية</button>
+            <button class="lang-btn" data-lang="en">English</button>
+            <button class="lang-btn" data-lang="fr">Français</button>
+        </div>
+        <div class="btn-row">
+            <button id="resume-btn" class="btn-horror"></button>
+            <button id="restart-pause-btn" class="btn-secondary"></button>
+        </div>
+        <div class="apk-note" id="apk-note-text"></div>
+    </div>
+
+    <!-- شاشة البداية -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="lang-bar">
+            <button class="lang-btn active" data-lang="ar">العربية</button>
+            <button class="lang-btn" data-lang="en">English</button>
+            <button class="lang-btn" data-lang="fr">Français</button>
+        </div>
+        <h1 id="main-title" class="title-blood"></h1>
+        <div id="sub-title" class="subtitle-school"></div>
+        <div id="headphones-note" class="headphones-note"></div>
+        <p id="story-desc" class="story-text"></p>
+        <div class="btn-row">
+            <button id="start-btn" class="btn-horror"></button>
+        </div>
+        <div class="controls-box" id="controls-badges"></div>
+        <div class="apk-note" id="start-apk-note" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="end-screen" class="overlay-screen hidden">
+        <h1 id="end-title" class="title-blood"></h1>
+        <p id="end-message" class="story-text"></p>
+        <button id="restart-btn" class="btn-horror"></button>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * الهروب من لحماز - المدرسة المهجورة (Escape from Lehmaz)
+         * ملف واحد متكامل: Three.js + Web Audio API + دعم AR/EN/FR + لمس/APK
+         * =====================================================================
+         */
+
+        // ---------------- 1. نظام الترجمة (AR / EN / FR) ----------------
+        const I18N = {
+            ar: {
+                dir: 'rtl',
+                lang: 'ar',
+                title: 'الهروب من لحماز',
+                subtitle: 'مدرسة النور المهجورة • 3 طوابق من الدم والرعب',
+                headphones: '🎧 يُنصح بسماعات الرأس • أصداء كهوف وأصوات لحماز المشوّهة',
+                story: 'أنت «الشريكة». دخلت مدرسة النور المهجورة بحثاً عن الحقيقة، لكن الأبواب أُغلقت والدم يغطي الأروقة والسبورات. العجوز «لحماز» يطاردك بفأسه الصدئة بين الطوابق الثلاثة. اجمع 3 مفاتيح من الأقسام والصفوف ثم اهرب من بوابة الخروج في الطابق الأرضي.',
+                startIntro: 'دخول المدرسة (مشهد الانترو الإجباري)',
+                restart: 'إعادة المحاولة',
+                resume: 'استئناف اللعب',
+                paused: 'تم الإيقاف المؤقت',
+                introLocked: '🔒 المشهد الافتتاحي إجباري — لا يمكن تخطيه',
+                introBadge: 'انترو إجباري • مدرسة النور',
+                keysLbl: 'المفاتيح:',
+                floorLbl: 'الطابق:',
+                deptLbl: 'القسم:',
+                floors: ['الطابق الأرضي', 'الطابق الأول', 'الطابق الثاني'],
+                depts: {
+                    corridor: 'الرواق الرئيسي',
+                    lab: 'مختبر العلوم',
+                    archive: 'قسم الأرشيف',
+                    library: 'المكتبة المظلمة',
+                    classA: 'القسم أ - الفصول',
+                    classB: 'القسم ب - الفصول',
+                    exit: 'بوابة الخروج'
+                },
+                flashOn: '🔦 المصباح: يعمل',
+                flashOff: '🔦 المصباح: مطفأ',
+                stamina: 'التحمل (الجري)',
+                warning: '⚠️ لحماز يقترب... اهرب!',
+                interactKey: 'اضغط [E] أو انقر',
+                doorOpen: 'فتح الباب',
+                doorClose: 'إغلاق الباب',
+                takeKey: 'التقاط مفتاح الهروب',
+                stairsUp: 'الصعود إلى الطابق الأعلى',
+                stairsDown: 'النزول إلى الطابق الأسفل',
+                exitLocked: 'بوابة الخروج مقفلة (تحتاج 3 مفاتيح)',
+                exitUnlocked: 'فتح بوابة الخروج والهروب!',
+                keyCollected: (n) => `تم التقاط المفتاح (${n}/3) — أصداء مرعبة تهز المدرسة!`,
+                mapTitle: 'خريطة الطوابق والأقسام',
+                mapBtn: '🗺️ الأقسام',
+                pauseBtn: '⏸ إيقاف',
+                closeBtn: 'إغلاق',
+                mapItems: [
+                    '• الطابق الأرضي: الرواق الرئيسي، القسم أ، بوابة الخروج',
+                    '• الطابق الأول: مختبر العلوم، قسم الأرشيف، السلالم',
+                    '• الطابق الثاني: المكتبة المظلمة، القسم ب، سبورات التحذير'
+                ],
+                introSteps: [
+                    { t: 'الشريكة — عند البوابة', s: 'الأبواب الحديدية تئن... رائحة الصدأ والدم تملأ المدخل.' },
+                    { t: 'أصداء في الظلام', s: 'صوت كهف عميق يتردد في الطوابق العليا... لست وحدك هنا.' },
+                    { t: '«أنا أراك يا شريكة...»', s: 'اجمع المفاتيح الثلاثة واهرب قبل أن يجدك لحماز.' }
+                ],
+                badges: [
+                    'WASD / الأسهم: الحركة',
+                    'الماوس / سحب: النظر',
+                    'Shift: جري',
+                    'E / نقر: الأبواب والمفاتيح',
+                    'F: المصباح',
+                    'Esc / P: إيقاف'
+                ],
+                winTitle: 'نجوت يا شريكة!',
+                winMsg: 'تمكنت من فتح بوابة الخروج والنجاة من قبضة العجوز لحماز وأهوال مدرسة النور.',
+                loseTitle: 'أمسك بك لحماز!',
+                loseMsg: 'فأس لحماز أنهت مطاردتك في أروقة المدرسة الدموية... هل تجرؤ على المحاولة مجدداً؟',
+                jumpscareQuote: 'HEH... HEH... الشريكة لا تهرب!',
+                caughtAlert: '☠️ لحماز أمسك بالشريكة!',
+                apkNote: 'ملاحظة APK: اللعبة جاهزة للتغليف عبر Capacitor / Android Studio دون حشو ملفات وهمية لرفع الحجم إلى 500MB.'
+            },
+            en: {
+                dir: 'ltr',
+                lang: 'en',
+                title: 'Escape from Lehmaz',
+                subtitle: 'Al-Noor Abandoned School • 3 Floors of Blood & Terror',
+                headphones: '🎧 Headphones recommended • Cave echoes & Sonic.exe-style distortion',
+                story: 'You are "Al-Shareeka". You entered the abandoned school seeking the truth, but the gates locked and blood coats the halls and blackboards. Old "Lehmaz" stalks you with his rusted axe across 3 floors. Collect 3 keys and escape through the Ground Floor exit.',
+                startIntro: 'Enter School (Mandatory Intro)',
+                restart: 'Try Again',
+                resume: 'Resume',
+                paused: 'Game Paused',
+                introLocked: '🔒 Mandatory intro — skipping is disabled',
+                introBadge: 'MANDATORY INTRO • AL-NOOR SCHOOL',
+                keysLbl: 'Keys:',
+                floorLbl: 'Floor:',
+                deptLbl: 'Dept:',
+                floors: ['Ground Floor', '1st Floor', '2nd Floor'],
+                depts: {
+                    corridor: 'Main Corridor',
+                    lab: 'Science Lab',
+                    archive: 'Archives Dept.',
+                    library: 'Dark Library',
+                    classA: 'Wing A - Classrooms',
+                    classB: 'Wing B - Classrooms',
+                    exit: 'Exit Gate'
+                },
+                flashOn: '🔦 Flashlight: ON',
+                flashOff: '🔦 Flashlight: OFF',
+                stamina: 'Stamina (Sprint)',
+                warning: '⚠️ LEHMAZ IS NEAR... RUN!',
+                interactKey: 'Press [E] or Click',
+                doorOpen: 'Open Door',
+                doorClose: 'Close Door',
+                takeKey: 'Pick Up Escape Key',
+                stairsUp: 'Go Upstairs',
+                stairsDown: 'Go Downstairs',
+                exitLocked: 'Exit Locked (Need 3 Keys)',
+                exitUnlocked: 'Unlock Exit & Escape!',
+                keyCollected: (n) => `Key Collected (${n}/3) — Eerie echoes shake the school!`,
+                mapTitle: 'Floors & Departments Map',
+                mapBtn: '🗺️ Depts',
+                pauseBtn: '⏸ Pause',
+                closeBtn: 'Close',
+                mapItems: [
+                    '• Ground Floor: Main Corridor, Wing A, Exit Gate',
+                    '• 1st Floor: Science Lab, Archives Dept., Stairs',
+                    '• 2nd Floor: Dark Library, Wing B, Warning Boards'
+                ],
+                introSteps: [
+                    { t: 'Al-Shareeka — Main Gate', s: 'Iron doors groan... rust and blood fill the entrance.' },
+                    { t: 'Cave Echoes Above', s: 'A hollow resonance echoes from the upper floors... you are not alone.' },
+                    { t: '"I SEE YOU..."', s: 'Find all 3 keys and escape before Lehmaz catches you.' }
+                ],
+                badges: [
+                    'WASD / Arrows: Move',
+                    'Mouse / Drag: Look',
+                    'Shift: Sprint',
+                    'E / Click: Doors & Keys',
+                    'F: Flashlight',
+                    'Esc / P: Pause'
+                ],
+                winTitle: 'YOU ESCAPED!',
+                winMsg: 'You unlocked the exit gate and survived Lehmaz and the blood-soaked halls.',
+                loseTitle: 'CAUGHT BY LEHMAZ!',
+                loseMsg: 'Lehmaz’s axe ended your run in the dark school corridors.',
+                jumpscareQuote: 'HEH... HEH... NO ESCAPE!',
+                caughtAlert: '☠️ LEHMAZ CAUGHT AL-SHAREEKA!',
+                apkNote: 'APK Note: Ready for Capacitor / Android Studio packaging without artificial 500MB file bloat.'
+            },
+            fr: {
+                dir: 'ltr',
+                lang: 'fr',
+                title: 'Fuir Lehmaz',
+                subtitle: 'École Abandonnée Al-Noor • 3 Étages de Sang',
+                headphones: '🎧 Casque conseillé • Échos de grotte & distorsion façon Sonic.exe',
+                story: 'Vous êtes « Al-Shareeka ». L’école est verrouillée et le sang couvre les couloirs et tableaux. Le vieil « Lehmaz » vous traque avec sa hache rouillée sur 3 étages. Trouvez 3 clés et fuyez par la sortie du rez-de-chaussée.',
+                startIntro: 'Entrer (Intro obligatoire)',
+                restart: 'Réessayer',
+                resume: 'Reprendre',
+                paused: 'Jeu en pause',
+                introLocked: '🔒 Intro obligatoire — impossible de passer',
+                introBadge: 'INTRO OBLIGATOIRE • ÉCOLE AL-NOOR',
+                keysLbl: 'Clés :',
+                floorLbl: 'Étage :',
+                deptLbl: 'Zone :',
+                floors: ['Rez-de-chaussée', '1er Étage', '2e Étage'],
+                depts: {
+                    corridor: 'Couloir Principal',
+                    lab: 'Labo Sciences',
+                    archive: 'Archives',
+                    library: 'Bibliothèque',
+                    classA: 'Aile A - Classes',
+                    classB: 'Aile B - Classes',
+                    exit: 'Porte de Sortie'
+                },
+                flashOn: '🔦 Lampe : ALLUMÉE',
+                flashOff: '🔦 Lampe : ÉTEINTE',
+                stamina: 'Endurance (Sprint)',
+                warning: '⚠️ LEHMAZ APPROCHE... FUYEZ !',
+                interactKey: 'Appuyez [E] ou Clic',
+                doorOpen: 'Ouvrir la porte',
+                doorClose: 'Fermer la porte',
+                takeKey: 'Prendre la clé',
+                stairsUp: 'Monter',
+                stairsDown: 'Descendre',
+                exitLocked: 'Sortie verrouillée (3 clés requises)',
+                exitUnlocked: 'Déverrouiller et fuir !',
+                keyCollected: (n) => `Clé récupérée (${n}/3) — Des échos secouent l’école !`,
+                mapTitle: 'Carte des Étages & Zones',
+                mapBtn: '🗺️ Zones',
+                pauseBtn: '⏸ Pause',
+                closeBtn: 'Fermer',
+                mapItems: [
+                    '• Rez-de-chaussée : Couloir Principal, Aile A, Sortie',
+                    '• 1er Étage : Labo Sciences, Archives, Escaliers',
+                    '• 2e Étage : Bibliothèque, Aile B, Tableaux'
+                ],
+                introSteps: [
+                    { t: 'Al-Shareeka — Portail', s: 'Les portes grincent... l’odeur du sang envahit l’entrée.' },
+                    { t: 'Échos Souterrains', s: 'Une résonance de grotte résonne en haut... vous n’êtes pas seul.' },
+                    { t: '« JE TE VOIS... »', s: 'Trouvez les 3 clés avant que Lehmaz ne vous trouve.' }
+                ],
+                badges: [
+                    'WASD / Flèches : Bouger',
+                    'Souris / Glisser : Caméra',
+                    'Shift : Sprint',
+                    'E / Clic : Portes & Clés',
+                    'F : Lampe',
+                    'Esc / P : Pause'
+                ],
+                winTitle: 'VOUS AVEZ FUI !',
+                winMsg: 'Vous avez ouvert la sortie et échappé à Lehmaz.',
+                loseTitle: 'ATTRAPÉ PAR LEHMAZ !',
+                loseMsg: 'La hache de Lehmaz a mis fin à votre fuite.',
+                jumpscareQuote: 'HEH... HEH... TU NE FUIRAS PAS !',
+                apkNote: 'Note APK : Prêt pour Capacitor / Android Studio sans gonflage artificiel à 500 Mo.'
+            }
+        };
+
+        let currentLang = 'ar';
+        function t() { return I18N[currentLang]; }
+
+        function applyLanguage(lang) {
+            currentLang = I18N[lang] ? lang : 'ar';
+            const d = t();
+            document.documentElement.lang = d.lang;
+            document.documentElement.dir = d.dir;
+
+            document.querySelectorAll('[data-lang]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === currentLang);
+            });
+
+            document.getElementById('main-title').textContent = d.title;
+            document.getElementById('sub-title').textContent = d.subtitle;
+            document.getElementById('headphones-note').textContent = d.headphones;
+            document.getElementById('story-desc').textContent = d.story;
+            document.getElementById('start-btn').textContent = d.startIntro;
+            document.getElementById('restart-btn').textContent = d.restart;
+            document.getElementById('resume-btn').textContent = d.resume;
+            document.getElementById('restart-pause-btn').textContent = d.restart;
+            document.getElementById('pause-title').textContent = d.paused;
+            document.getElementById('intro-locked-notice').textContent = d.introLocked;
+            document.getElementById('intro-badge').textContent = d.introBadge;
+            document.getElementById('lbl-keys').textContent = d.keysLbl;
+            document.getElementById('lbl-floor').textContent = d.floorLbl;
+            document.getElementById('lbl-dept').textContent = d.deptLbl;
+            document.getElementById('lbl-stamina').textContent = d.stamina;
+            document.getElementById('warning-indicator').textContent = d.warning;
+            document.getElementById('hud-map-btn').textContent = d.mapBtn;
+            document.getElementById('hud-pause-btn').textContent = d.pauseBtn;
+            document.getElementById('map-title').textContent = d.mapTitle;
+            document.getElementById('close-map-btn').textContent = d.closeBtn;
+            document.getElementById('jumpscare-quote').textContent = d.jumpscareQuote;
+            document.getElementById('apk-note-text').textContent = d.apkNote;
+            document.getElementById('start-apk-note').textContent = d.apkNote;
+
+            document.getElementById('map-list').innerHTML = d.mapItems.map(x => `<li>${x}</li>`).join('');
+            document.getElementById('controls-badges').innerHTML = d.badges.map(b => `<span class="key-badge">${b}</span>`).join('');
+
+            document.getElementById('mob-interact').textContent = d.doorOpen;
+            document.getElementById('mob-flashlight').textContent = '🔦 F';
+            document.getElementById('mob-sprint').textContent = '⚡ Shift';
+
+            updateHUDTexts();
+            refreshBoardTextures();
+        }
+
+        // ---------------- 2. نظام الصوتيات المرعبة (Web Audio API) ----------------
+        class HorrorAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.master = null;
+                this.delayNode = null;
+                this.isRunning = false;
+                this.droneOsc1 = null;
+                this.droneOsc2 = null;
+                this.heartbeatTimer = 0;
+                this.caveTimer = 3.5;
+                this.exeTimer = 9.0;
+            }
+
+            init() {
+                if (this.ctx) {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    return;
+                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+                this.master = this.ctx.createGain();
+                this.master.gain.value = 0.72;
+
+                // صدى كهف عميق (Cave Delay Feedback)
+                this.delayNode = this.ctx.createDelay(2.0);
+                this.delayNode.delayTime.value = 0.42;
+                const feedback = this.ctx.createGain();
+                feedback.gain.value = 0.46;
+                const echoFilter = this.ctx.createBiquadFilter();
+                echoFilter.type = 'lowpass';
+                echoFilter.frequency.value = 1450;
+
+                this.delayNode.connect(echoFilter);
+                echoFilter.connect(feedback);
+                feedback.connect(this.delayNode);
+                echoFilter.connect(this.master);
+                this.master.connect(this.ctx.destination);
+
+                // Drone مظلم مستمر
+                const droneFilter = this.ctx.createBiquadFilter();
+                droneFilter.type = 'lowpass';
+                droneFilter.frequency.value = 155;
+                const droneGain = this.ctx.createGain();
+                droneGain.gain.value = 0.22;
+
+                this.droneOsc1 = this.ctx.createOscillator();
+                this.droneOsc1.type = 'sawtooth';
+                this.droneOsc1.frequency.value = 41;
+
+                this.droneOsc2 = this.ctx.createOscillator();
+                this.droneOsc2.type = 'triangle';
+                this.droneOsc2.frequency.value = 43.4;
+
+                this.droneOsc1.connect(droneFilter);
+                this.droneOsc2.connect(droneFilter);
+                droneFilter.connect(droneGain);
+                droneGain.connect(this.master);
+
+                this.droneOsc1.start();
+                this.droneOsc2.start();
+                this.isRunning = true;
+            }
+
+            // أصوات الكهوف في ماينكرافت (Minecraft Cave Stingers)
+            playMinecraftCaveSound() {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+                const mode = Math.floor(Math.random() * 3);
+
+                if (mode === 0) {
+                    // نغمة كهف رنانة هابطة
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const startFreq = 420 + Math.random() * 380;
+                    osc.frequency.setValueAtTime(startFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.42, now + 2.4);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.18, now + 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.6);
+                    osc.connect(gain);
+                    gain.connect(this.delayNode);
+                    gain.connect(this.master);
+                    osc.start(now);
+                    osc.stop(now + 2.7);
+                } else if (mode === 1) {
+                    // همس/صفير معدني متشظٍ
+                    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 1.4, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.55));
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.setValueAtTime(1100, now);
+                    bp.frequency.exponentialRampToValueAtTime(340, now + 1.3);
+                    bp.Q.value = 14;
+                    const gain = this.ctx.createGain();
+                    gain.gain.value = 0.25;
+                    src.connect(bp);
+                    bp.connect(gain);
+                    gain.connect(this.delayNode);
+                    src.start(now);
+                } else {
+                    // ضربة تحتية عميقة (Sub Cave Drop)
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(92, now);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + 1.8);
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+                    osc.connect(gain);
+                    gain.connect(this.delayNode);
+                    osc.start(now);
+                    osc.stop(now + 2.0);
+                }
+            }
+
+            // صوت لحماز المشوّه بأسلوب سونيك EXE (Sonic.exe Laugh / Screech)
+            playSonicExeLehmazSound(intensity = 1.0) {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+
+                // موجة تشويه (Waveshaper)
+                const shaper = this.ctx.createWaveShaper();
+                const curve = new Float32Array(256);
+                for (let i = 0; i < 256; i++) {
+                    const x = (i * 2) / 256 - 1;
+                    curve[i] = Math.sign(x) * Math.pow(Math.abs(x), 0.32) * 1.4;
+                }
+                shaper.curve = curve;
+
+                const formant = this.ctx.createBiquadFilter();
+                formant.type = 'bandpass';
+                formant.Q.value = 5.5;
+
+                const gain = this.ctx.createGain();
+                gain.gain.value = Math.min(0.45, 0.24 * intensity);
+
+                // ضحكة متقطعة مشوّهة (HEH-HEH-HEH)
+                const laughs = 5;
+                for (let i = 0; i < laughs; i++) {
+                    const t = now + i * 0.14;
+                    const osc = this.ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    const base = 210 + i * 24 + (Math.random() * 45);
+                    osc.frequency.setValueAtTime(base * 1.35, t);
+                    osc.frequency.exponentialRampToValueAtTime(base * 0.52, t + 0.12);
+                    formant.frequency.setValueAtTime(680 + (i % 2) * 520, t);
+                    osc.connect(shaper);
+                    shaper.connect(formant);
+                    formant.connect(gain);
+                    gain.connect(this.delayNode);
+                    gain.connect(this.master);
+                    osc.start(t);
+                    osc.stop(t + 0.13);
+                }
+            }
+
+            // صرخة جامب سكير مدوية + ضربة تحتية (Sub-Bass Impact)
+            playJumpscareShriek() {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+
+                // ضربة Sub-Bass عميقة
+                const sub = this.ctx.createOscillator();
+                const subGain = this.ctx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(145, now);
+                sub.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+                subGain.gain.setValueAtTime(0.85, now);
+                subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+                sub.connect(subGain);
+                subGain.connect(this.master);
+                sub.start(now);
+                sub.stop(now + 1.0);
+
+                // تشويه صرخة سونيك EXE عالية الحدة
+                const shaper = this.ctx.createWaveShaper();
+                const curve = new Float32Array(512);
+                for (let i = 0; i < 512; i++) {
+                    const x = (i * 2) / 512 - 1;
+                    curve[i] = Math.tanh(x * 8.5);
+                }
+                shaper.curve = curve;
+
+                const shriekGain = this.ctx.createGain();
+                shriekGain.gain.setValueAtTime(0.65, now);
+                shriekGain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+                [620, 940, 1380].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.linearRampToValueAtTime(freq * (idx === 1 ? 1.55 : 0.42), now + 0.55);
+                    osc.frequency.exponentialRampToValueAtTime(180 + idx * 70, now + 1.4);
+                    osc.connect(shaper);
+                });
+
+                shaper.connect(shriekGain);
+                shriekGain.connect(this.delayNode);
+                shriekGain.connect(this.master);
+                shaper.disconnect;
+            }
+
+            playKeyPickup() {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 987.77].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0.16, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+                    osc.connect(gain);
+                    gain.connect(this.delayNode);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.5);
+                });
+            }
+
+            playFootstep(sprinting) {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(sprinting ? 105 : 78, now);
+                osc.frequency.exponentialRampToValueAtTime(34, now + 0.09);
+                gain.gain.setValueAtTime(sprinting ? 0.14 : 0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.connect(gain);
+                gain.connect(this.master);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            }
+
+            playHeartbeat() {
+                if (!this.isRunning) return;
+                const now = this.ctx.currentTime;
+                [0, 0.16].forEach((off, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, now + off);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + off + 0.13);
+                    gain.gain.setValueAtTime(idx === 0 ? 0.28 : 0.18, now + off);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.14);
+                    osc.connect(gain);
+                    gain.connect(this.master);
+                    osc.start(now + off);
+                    osc.stop(now + off + 0.16);
+                });
+            }
+
+            update(dt, distanceToLehmaz, isPlaying) {
+                if (!this.isRunning || !isPlaying) return;
+
+                this.caveTimer -= dt;
+                if (this.caveTimer <= 0) {
+                    this.playMinecraftCaveSound();
+                    this.caveTimer = 8.5 + Math.random() * 8.0;
+                }
+
+                this.exeTimer -= dt;
+                if (distanceToLehmaz < 18 && this.exeTimer <= 0) {
+                    this.playSonicExeLehmazSound(distanceToLehmaz < 8 ? 1.4 : 0.85);
+                    this.exeTimer = distanceToLehmaz < 8 ? 4.2 : 9.5;
+                }
+
+                if (distanceToLehmaz < 17) {
+                    const interval = Math.max(0.32, distanceToLehmaz * 0.045);
+                    this.heartbeatTimer -= dt;
+                    if (this.heartbeatTimer <= 0) {
+                        this.playHeartbeat();
+                        this.heartbeatTimer = interval;
+                    }
+                }
+            }
+        }
+
+        const audioEngine = new HorrorAudioEngine();
+
+        // ---------------- 3. إعداد المشهد ثلاثي الأبعاد (Three.js) ----------------
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x040101);
+        scene.fog = new THREE.FogExp2(0x070202, 0.068);
+
+        const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 80);
+        camera.rotation.order = 'YXZ';
+
+        // إضاءة عامة ومصباح الشريكة
+        const ambientLight = new THREE.AmbientLight(0x2a1414, 0.65);
+        scene.add(ambientLight);
+
+        const flashlight = new THREE.SpotLight(0xfff1d6, 3.6, 28, Math.PI / 5.2, 0.55, 1.35);
+        flashlight.castShadow = true;
+        flashlight.shadow.mapSize.set(1024, 1024);
+        flashlight.position.set(0.28, -0.22, 0.1);
+        const flashTarget = new THREE.Object3D();
+        flashTarget.position.set(0.2, -0.1, -8);
+        camera.add(flashTarget);
+        flashlight.target = flashTarget;
+        camera.add(flashlight);
+
+        // ذراع الشريكة مع المصباح اليدوي
+        const playerArmGroup = new THREE.Group();
+        const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6a58e, roughness: 0.7 });
+        const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.45), sleeveMat);
+        armMesh.position.set(0.32, -0.28, -0.25);
+        const handMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.14), skinMat);
+        handMesh.position.set(0.32, -0.28, -0.48);
+        const torchBody = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.7, roughness: 0.3 }));
+        torchBody.rotation.x = Math.PI / 2;
+        torchBody.position.set(0.32, -0.25, -0.58);
+        playerArmGroup.add(armMesh, handMesh, torchBody);
+        camera.add(playerArmGroup);
+        scene.add(camera);
+
+        // ---------------- 4. توليد الخامات الإجرائية (Procedural CanvasTextures) ----------------
+        function createFloorTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#252221';
+            ctx.fillRect(0, 0, 512, 512);
+            const tile = 64;
+            for (let y = 0; y < 512; y += tile) {
+                for (let x = 0; x < 512; x += tile) {
+                    const shade = 30 + Math.floor(Math.random() * 20);
+                    ctx.fillStyle = `rgb(${shade},${shade - 2},${shade - 3})`;
+                    ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+                }
+            }
+            // بقع دم مسحوبة
+            for (let i = 0; i < 16; i++) {
+                const bx = Math.random() * 512, by = Math.random() * 512, r = 10 + Math.random() * 38;
+                const g = ctx.createRadialGradient(bx, by, 2, bx, by, r);
+                g.addColorStop(0, 'rgba(130, 6, 6, 0.85)');
+                g.addColorStop(1, 'rgba(60, 0, 0, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 6);
+            return tex;
+        }
+
+        function createWallTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#36322f';
+            ctx.fillRect(0, 0, 512, 512);
+            // وزرة سفلية للمدرسة
+            ctx.fillStyle = '#1b1615';
+            ctx.fillRect(0, 340, 512, 172);
+            ctx.fillStyle = '#5a1010';
+            ctx.fillRect(0, 332, 512, 10);
+            // شقوق وبقع دم
+            ctx.strokeStyle = 'rgba(10, 5, 5, 0.75)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 18; i++) {
+                ctx.beginPath();
+                let x = Math.random() * 512, y = Math.random() * 512;
+                ctx.moveTo(x, y);
+                for (let s = 0; s < 5; s++) { x += (Math.random() - 0.5) * 35; y += (Math.random() - 0.5) * 45; ctx.lineTo(x, y); }
+                ctx.stroke();
+            }
+            for (let i = 0; i < 9; i++) {
+                const x = Math.random() * 512, y = 120 + Math.random() * 320;
+                ctx.fillStyle = 'rgba(120, 4, 4, 0.65)';
+                ctx.fillRect(x, y, 5 + Math.random() * 8, 35 + Math.random() * 110);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const boardCanvases = [];
+        function createBlackboardMaterial(kind) {
+            const canvasB = document.createElement('canvas');
+            canvasB.width = 512; canvasB.height = 256;
+            const tex = new THREE.CanvasTexture(canvasB);
+            const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+            boardCanvases.push({ canvas: canvasB, tex, kind });
+            return mat;
+        }
+
+        function refreshBoardTextures() {
+            const texts = {
+                ar: {
+                    warn: ['لا تفتح الأبواب', 'لحماز يسمع خطواتك', 'الدم في الطابق 2'],
+                    math: ['2 + 2 = ☠️', 'الشريكة لن تخرج', 'ابحث عن المفاتيح 3'],
+                    exit: ['البوابة بالأسفل', 'اهرب الآن!', 'لا تنظر خلفك']
+                },
+                en: {
+                    warn: ['DO NOT OPEN', 'LEHMAZ HEARS YOU', 'BLOOD ON F2'],
+                    math: ['2 + 2 = ☠️', 'NO ESCAPE', 'FIND 3 KEYS'],
+                    exit: ['EXIT DOWNSTAIRS', 'RUN NOW!', 'DO NOT LOOK BACK']
+                },
+                fr: {
+                    warn: ['NE PAS OUVRIR', 'LEHMAZ T’ENTEND', 'SANG ÉTAGE 2'],
+                    math: ['2 + 2 = ☠️', 'AUCUNE FUITE', '3 CLÉS REQUISES'],
+                    exit: ['SORTIE EN BAS', 'COURS !', 'NE TE RETOURNE PAS']
+                }
+            }[currentLang];
+
+            boardCanvases.forEach(({ canvas: cb, tex, kind }) => {
+                const ctx = cb.getContext('2d');
+                ctx.fillStyle = '#0f2018';
+                ctx.fillRect(0, 0, 512, 256);
+                ctx.strokeStyle = '#6b4423';
+                ctx.lineWidth = 14;
+                ctx.strokeRect(7, 7, 498, 242);
+
+                const lines = texts[kind] || texts.warn;
+                ctx.font = 'bold 34px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                lines.forEach((line, idx) => {
+                    ctx.fillStyle = idx === 1 ? '#dc2626' : '#e2e8f0';
+                    ctx.fillText(line, 256, 78 + idx * 62);
+                });
+                tex.needsUpdate = true;
+            });
+        }
+
+        function createLehmazFaceTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+
+            // جلد رمادي ميت مع وجنتين غائرتين
+            const grad = ctx.createRadialGradient(256, 240, 40, 256, 256, 270);
+            grad.addColorStop(0, '#8e847e');
+            grad.addColorStop(0.65, '#4b423f');
+            grad.addColorStop(1, '#180909');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // تجاعيد عميقة
+            ctx.strokeStyle = 'rgba(15, 8, 8, 0.85)';
+            ctx.lineWidth = 4;
+            for (let y = 110; y < 390; y += 22) {
+                ctx.beginPath();
+                ctx.moveTo(115, y);
+                ctx.quadraticCurveTo(256, y + (Math.random() - 0.5) * 26, 397, y);
+                ctx.stroke();
+            }
+
+            // محاجر عيون مظلمة + عيون حمراء متوهجة بحدقة حادة
+            [172, 340].forEach(ex => {
+                ctx.fillStyle = '#050000';
+                ctx.beginPath(); ctx.ellipse(ex, 206, 48, 34, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ff1111';
+                ctx.shadowColor = '#ff0000';
+                ctx.shadowBlur = 24;
+                ctx.beginPath(); ctx.arc(ex, 206, 17, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(ex - 4, 192, 8, 28);
+            });
+
+            // أنف حاد ودموي
+            ctx.fillStyle = '#2d1c1b';
+            ctx.beginPath();
+            ctx.moveTo(256, 212); ctx.lineTo(234, 284); ctx.lineTo(278, 284); ctx.closePath();
+            ctx.fill();
+
+            // فم مفتوح مشوّه مع أسنان متكسرة ودماء
+            ctx.fillStyle = '#140000';
+            ctx.beginPath();
+            ctx.ellipse(256, 366, 92, 56, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#991b1b';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            ctx.fillStyle = '#d6d3d1';
+            for (let tx = 180; tx <= 332; tx += 22) {
+                const h = 16 + Math.random() * 18;
+                ctx.beginPath();
+                ctx.moveTo(tx - 7, 322); ctx.lineTo(tx + 7, 322); ctx.lineTo(tx, 322 + h);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(tx - 6, 412); ctx.lineTo(tx + 6, 412); ctx.lineTo(tx, 412 - h * 0.8);
+                ctx.fill();
+            }
+
+            // سيلان دم على الذقن
+            ctx.fillStyle = 'rgba(165, 8, 8, 0.9)';
+            [210, 256, 305].forEach(bx => ctx.fillRect(bx - 5, 405, 10, 88));
+
+            const tex = new THREE.CanvasTexture(c);
+            const faceImg = document.getElementById('jumpscare-face-img');
+            if (faceImg) {
+                faceImg.src = c.toDataURL('image/png');
+            }
+            return tex;
+        }
+
+        // ---------------- 5. بناء المدرسة (3 طوابق، أبواب، أقسام، سبورات) ----------------
+        const FLOOR_HEIGHT = 7.2;
+        const wallColliders = [];
+        const interactiveDoors = [];
+        const stairsZones = [];
+        const keysList = [];
+        const flickeringLights = [];
+        let exitDoorGroup = null;
+        let exitDoorUnlocked = false;
+
+        const floorTex = createFloorTexture();
+        const wallTex = createWallTexture();
+        const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.1 });
+        const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.88 });
+        const lockerMat = new THREE.MeshStandardMaterial({ color: 0x3f4e4f, metalness: 0.55, roughness: 0.65 });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x4a3121, roughness: 0.85 });
+
+        function addWall(x, y, z, w, h, d, floorIdx) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            wallColliders.push({
+                minX: x - w / 2, maxX: x + w / 2,
+                minZ: z - d / 2, maxZ: z + d / 2,
+                floor: floorIdx
+            });
+        }
+
+        function addInteractiveDoor(x, y, z, width, height, floorIdx, isExit = false) {
+            const pivot = new THREE.Group();
+            pivot.position.set(x - width / 2, y, z);
+            const doorMat = new THREE.MeshStandardMaterial({
+                color: isExit ? 0x6b1414 : 0x3d2619,
+                roughness: 0.7,
+                metalness: isExit ? 0.45 : 0.15
+            });
+            const panel = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.18), doorMat);
+            panel.position.set(width / 2, height / 2, 0);
+            panel.castShadow = true;
+            panel.receiveShadow = true;
+            pivot.add(panel);
+            scene.add(pivot);
+
+            const doorObj = {
+                pivot,
+                x, z, width,
+                floor: floorIdx,
+                isOpen: false,
+                targetAngle: 0,
+                isExit
+            };
+            interactiveDoors.push(doorObj);
+            if (isExit) exitDoorGroup = doorObj;
+            return doorObj;
+        }
+
+        function addBlackboard(x, y, z, rotY, kind) {
+            const mat = createBlackboardMaterial(kind);
+            const board = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.85, 0.14), mat);
+            board.position.set(x, y, z);
+            board.rotation.y = rotY;
+            scene.add(board);
+        }
+
+        function addClassroomFurniture(cx, baseY, cz) {
+            for (let r = -1; r <= 1; r += 2) {
+                for (let c = -1; c <= 1; c += 2) {
+                    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.78, 0.75), deskMat);
+                    desk.position.set(cx + c * 1.9, baseY + 0.39, cz + r * 1.5);
+                    if (Math.random() > 0.55) {
+                        desk.rotation.z = 0.45;
+                        desk.rotation.y = Math.random() * 1.2;
+                    }
+                    scene.add(desk);
+                }
+            }
+        }
+
+        function addLockersRow(x, baseY, zStart, count, floorIdx) {
+            for (let i = 0; i < count; i++) {
+                const locker = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.2, 0.9), lockerMat);
+                locker.position.set(x, baseY + 1.1, zStart + i * 0.96);
+                locker.rotation.z = (Math.random() - 0.5) * 0.08;
+                scene.add(locker);
+                wallColliders.push({
+                    minX: x - 0.35, maxX: x + 0.35,
+                    minZ: locker.position.z - 0.46, maxZ: locker.position.z + 0.46,
+                    floor: floorIdx
+                });
+            }
+        }
+
+        function buildSchool() {
+            const width = 28, depth = 34;
+            const boardKinds = ['warn', 'math', 'exit'];
+
+            for (let f = 0; f < 3; f++) {
+                const y0 = f * FLOOR_HEIGHT;
+
+                // أرضية وسقف الطابق
+                const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.4, depth), floorMat);
+                floorMesh.position.set(0, y0 - 0.2, 0);
+                floorMesh.receiveShadow = true;
+                scene.add(floorMesh);
+
+                const ceilMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.35, depth), wallMat);
+                ceilMesh.position.set(0, y0 + FLOOR_HEIGHT, 0);
+                scene.add(ceilMesh);
+
+                // الجدران الخارجية
+                addWall(0, y0 + 3.6, -depth / 2, width, 7.2, 0.5, f);
+                addWall(0, y0 + 3.6, depth / 2, width, 7.2, 0.5, f);
+                addWall(-width / 2, y0 + 3.6, 0, 0.5, 7.2, depth, f);
+                addWall(width / 2, y0 + 3.6, 0, 0.5, 7.2, depth, f);
+
+                // جدران الأقسام والصفوف (مع فتحات للأبواب)
+                addWall(-8.5, y0 + 3.6, -4, 11, 7.2, 0.4, f);
+                addWall(8.5, y0 + 3.6, -4, 11, 7.2, 0.4, f);
+                addWall(-8.5, y0 + 3.6, 6, 11, 7.2, 0.4, f);
+                addWall(8.5, y0 + 3.6, 6, 11, 7.2, 0.4, f);
+
+                // أبواب تفاعلية بين الأقسام
+                addInteractiveDoor(0, y0, -4, 3.0, 3.2, f, false);
+                addInteractiveDoor(0, y0, 6, 3.0, 3.2, f, false);
+                addInteractiveDoor(-6.5, y0, -16.8, 3.0, 3.2, f, false);
+
+                // خزائن طلاب في الأروقة
+                addLockersRow(-12.8, y0, -11, 5, f);
+                addLockersRow(12.8, y0, 8, 4, f);
+
+                // أثاث الفصول والسبورات
+                addClassroomFurniture(-8.5, y0, -10.5);
+                addClassroomFurniture(8.5, y0, 11.5);
+                addBlackboard(-8.5, y0 + 2.4, -16.55, 0, boardKinds[f % boardKinds.length]);
+                addBlackboard(8.5, y0 + 2.4, 16.55, Math.PI, boardKinds[(f + 1) % boardKinds.length]);
+
+                // إضاءة فلورسنت متقطعة + طوارئ حمراء
+                const pLight = new THREE.PointLight(f === 0 ? 0xff4444 : 0xdbeafe, 1.35, 16);
+                pLight.position.set(0, y0 + 5.8, -10);
+                scene.add(pLight);
+                flickeringLights.push({ light: pLight, base: 1.35, phase: f * 2.1 });
+
+                const pLight2 = new THREE.PointLight(0xff2a2a, 1.15, 14);
+                pLight2.position.set(7, y0 + 5.5, 9);
+                scene.add(pLight2);
+                flickeringLights.push({ light: pLight2, base: 1.15, phase: f * 1.4 + 0.7 });
+            }
+
+            // بوابة الخروج في الطابق الأرضي
+            addInteractiveDoor(0, 0, 16.8, 3.6, 3.6, 0, true);
+
+            // سلالم الربط بين الطوابق
+            const stairPositions = [
+                { x: 10.5, z: -11, floor: 0 },
+                { x: 10.5, z: -11, floor: 1 }
+            ];
+            stairPositions.forEach(sp => {
+                const yBase = sp.floor * FLOOR_HEIGHT;
+                for (let s = 0; s < 12; s++) {
+                    const step = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.35, 0.65), deskMat);
+                    step.position.set(sp.x, yBase + (s + 0.5) * (FLOOR_HEIGHT / 12), sp.z + s * 0.55);
+                    scene.add(step);
+                }
+                stairsZones.push({ x: sp.x, z: sp.z + 3.2, floor: sp.floor, dir: 'up' });
+                stairsZones.push({ x: sp.x, z: sp.z + 3.2, floor: sp.floor + 1, dir: 'down' });
+            });
+
+            // 3 مفاتيح موزعة على الطوابق
+            const keyCoords = [
+                { x: -8.5, y: 1.2, z: -10.5, floor: 0 },
+                { x: 8.5, y: FLOOR_HEIGHT + 1.2, z: 11.5, floor: 1 },
+                { x: -8.5, y: FLOOR_HEIGHT * 2 + 1.2, z: -11.5, floor: 2 }
+            ];
+            keyCoords.forEach((kc, i) => {
+                const keyGroup = new THREE.Group();
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.28, 0.08, 10, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xaa6600, metalness: 0.85, roughness: 0.2 })
+                );
+                const shaft = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.11, 0.65, 0.11),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xaa6600, metalness: 0.85 })
+                );
+                shaft.position.y = -0.42;
+                keyGroup.add(ring, shaft);
+                keyGroup.position.set(kc.x, kc.y, kc.z);
+                const light = new THREE.PointLight(0xfacc15, 1.4, 7);
+                keyGroup.add(light);
+                scene.add(keyGroup);
+                keysList.push({ mesh: keyGroup, x: kc.x, z: kc.z, floor: kc.floor, collected: false, id: i });
+            });
+
+            // غبار متطاير في الهواء
+            const dustGeo = new THREE.BufferGeometry();
+            const dustCount = 420;
+            const dustPos = new Float32Array(dustCount * 3);
+            for (let i = 0; i < dustCount * 3; i += 3) {
+                dustPos[i] = (Math.random() - 0.5) * 26;
+                dustPos[i + 1] = Math.random() * (FLOOR_HEIGHT * 3);
+                dustPos[i + 2] = (Math.random() - 0.5) * 32;
+            }
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xd6b8b8, size: 0.09, transparent: true, opacity: 0.45 }));
+            scene.add(dustPoints);
+
+            refreshBoardTextures();
+        }
+
+        // ---------------- 6. بناء العجوز «لحماز» (ملامح محسّنة + أطراف مفصلية + فأس) ----------------
+        const lehmazRig = {
+            root: new THREE.Group(),
+            head: null,
+            torso: null,
+            leftLeg: null,
+            rightLeg: null,
+            leftArm: null,
+            rightArm: null,
+            axeGroup: null,
+            floor: 0
+        };
+
+        function buildLehmaz() {
+            const coatMat = new THREE.MeshStandardMaterial({ color: 0x1e1414, roughness: 0.92 });
+            const bloodMat = new THREE.MeshStandardMaterial({ color: 0x7f0808, roughness: 0.4 });
+            const faceTex = createLehmazFaceTexture();
+            const headMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72 });
+            const hairMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.95 });
+
+            // جذع منحني للأمام
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.45, 0.54), coatMat);
+            torso.position.set(0, 1.75, 0);
+            torso.rotation.x = 0.24;
+            torso.castShadow = true;
+            lehmazRig.root.add(torso);
+            lehmazRig.torso = torso;
+
+            // بقعة دم على الصدر
+            const chestBlood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.58), bloodMat);
+            chestBlood.position.set(0, 1.85, 0.02);
+            torso.add(chestBlood);
+
+            // رأس بملامح مخيفة محسّنة
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 2.72, 0.22);
+            const skull = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.86, 0.74), headMat);
+            skull.castShadow = true;
+            headGroup.add(skull);
+
+            // شعر أبيض متناثر
+            for (let i = 0; i < 7; i++) {
+                const strand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.06), hairMat);
+                strand.position.set((i - 3) * 0.11, 0.45, -0.25);
+                strand.rotation.x = -0.5;
+                headGroup.add(strand);
+            }
+
+            // توهج أحمر حول العينين
+            const eyeGlow = new THREE.PointLight(0xff1111, 2.2, 6);
+            eyeGlow.position.set(0, 0.05, 0.52);
+            headGroup.add(eyeGlow);
+
+            lehmazRig.root.add(headGroup);
+            lehmazRig.head = headGroup;
+
+            // أرجل
+            const legGeo = new THREE.BoxGeometry(0.24, 1.15, 0.26);
+            lehmazRig.leftLeg = new THREE.Mesh(legGeo, coatMat);
+            lehmazRig.leftLeg.position.set(-0.24, 0.58, 0);
+            lehmazRig.rightLeg = new THREE.Mesh(legGeo, coatMat);
+            lehmazRig.rightLeg.position.set(0.24, 0.58, 0);
+            lehmazRig.root.add(lehmazRig.leftLeg, lehmazRig.rightLeg);
+
+            // أذرع + فأس صدئة ملطخة بالدم
+            const armGeo = new THREE.BoxGeometry(0.2, 1.1, 0.2);
+            lehmazRig.leftArm = new THREE.Mesh(armGeo, coatMat);
+            lehmazRig.leftArm.position.set(-0.56, 1.9, 0.14);
+            lehmazRig.rightArm = new THREE.Group();
+            lehmazRig.rightArm.position.set(0.56, 2.25, 0.1);
+            const rArmMesh = new THREE.Mesh(armGeo, coatMat);
+            rArmMesh.position.y = -0.45;
+            lehmazRig.rightArm.add(rArmMesh);
+
+            const axeGroup = new THREE.Group();
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.75, 8), deskMat);
+            handle.position.set(0, -0.5, 0.55);
+            handle.rotation.x = Math.PI / 2.6;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.62, 0.48), bloodMat);
+            blade.position.set(0, -0.35, 1.25);
+            axeGroup.add(handle, blade);
+            lehmazRig.rightArm.add(axeGroup);
+            lehmazRig.axeGroup = axeGroup;
+
+            lehmazRig.root.add(lehmazRig.leftArm, lehmazRig.rightArm);
+            lehmazRig.root.position.set(0, 0, -13);
+            scene.add(lehmazRig.root);
+        }
+
+        buildSchool();
+        buildLehmaz();
+
+        // ---------------- 7. حالة اللعبة والتحكم ----------------
+        const gameState = {
+            mode: 'menu', // menu | intro | playing | paused | jumpscare | ended
+            keysCollected: 0,
+            totalKeys: 3,
+            playerFloor: 0,
+            currentDept: 'corridor',
+            stamina: 100,
+            flashlightOn: true,
+            yaw: 0,
+            pitch: 0,
+            walkPhase: 0,
+            introTimer: 0,
+            introStepIndex: 0,
+            introDuration: 9.6,
+            jumpscareTimer: 0,
+            mapOpen: false
+        };
+
+        const input = {
+            forward: false, backward: false, left: false, right: false,
+            sprint: false, joyX: 0, joyY: 0, mobileSprint: false
+        };
+
+        function updateHUDTexts() {
+            const d = t();
+            document.getElementById('keys-count').textContent = `${gameState.keysCollected} / ${gameState.totalKeys}`;
+            document.getElementById('floor-indicator').textContent = d.floors[gameState.playerFloor] || d.floors[0];
+            document.getElementById('dept-indicator').textContent = d.depts[gameState.currentDept] || d.depts.corridor;
+            document.getElementById('flashlight-status').textContent = gameState.flashlightOn ? d.flashOn : d.flashOff;
+        }
+
+        function showToast(msg, duration = 3200) {
+            const el = document.getElementById('subtitle-toast');
+            el.textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => { el.style.opacity = '0'; }, duration);
+        }
+
+        function detectDepartment(x, z) {
+            if (z > 13) return 'exit';
+            if (z < -6 && x < 0) return 'lab';
+            if (z < -6 && x >= 0) return 'archive';
+            if (z > 6 && x < 0) return 'classA';
+            if (z > 6 && x >= 0) return 'library';
+            return 'corridor';
+        }
+
+        function resetGame(withIntro = true) {
+            gameState.keysCollected = 0;
+            gameState.playerFloor = 0;
+            gameState.currentDept = 'corridor';
+            gameState.stamina = 100;
+            gameState.flashlightOn = true;
+            gameState.yaw = 0;
+            gameState.pitch = 0;
+            gameState.mapOpen = false;
+            exitDoorUnlocked = false;
+
+            keysList.forEach(k => { k.collected = false; k.mesh.visible = true; });
+            interactiveDoors.forEach(d => { d.isOpen = false; d.targetAngle = 0; d.pivot.rotation.y = 0; });
+
+            camera.position.set(0, 1.72, 14.5);
+            lehmazRig.floor = 1;
+            lehmazRig.root.position.set(-4, FLOOR_HEIGHT, -12);
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('floor-map-modal').classList.add('hidden');
+            document.getElementById('jumpscare-flash').style.opacity = '0';
+            document.getElementById('jumpscare-flash').classList.remove('active');
+
+            audioEngine.init();
+            audioEngine.playMinecraftCaveSound();
+
+            // الانترو إجباري بالكامل عند بدء اللعبة
+            gameState.mode = 'intro';
+            gameState.introTimer = 0;
+            gameState.introStepIndex = 0;
+            camera.position.set(0, 1.72, 20.5);
+            document.getElementById('intro-screen').classList.remove('hidden');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('crosshair').classList.add('hidden');
+            document.getElementById('mobile-controls').style.display = 'none';
+            document.getElementById('mobile-look-zone').style.display = 'none';
+            if (document.exitPointerLock) {
+                try { document.exitPointerLock(); } catch (_) {}
+            }
+            updateIntroCaption();
+            updateHUDTexts();
+        }
+
+        function updateIntroCaption() {
+            const steps = t().introSteps;
+            const s = steps[Math.min(gameState.introStepIndex, steps.length - 1)];
+            document.getElementById('intro-title').textContent = s.t;
+            document.getElementById('intro-subtitle').textContent = s.s;
+        }
+
+        function startGameplay() {
+            gameState.mode = 'playing';
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('crosshair').classList.remove('hidden');
+            if (isTouchDevice()) {
+                document.getElementById('mobile-controls').style.display = 'block';
+                document.getElementById('mobile-look-zone').style.display = 'block';
+            } else if (canvas.requestPointerLock) {
+                try { canvas.requestPointerLock(); } catch (_) {}
+            }
+        }
+
+        function togglePause(forcePause = null) {
+            if (gameState.mode !== 'playing' && gameState.mode !== 'paused') return;
+            const shouldPause = forcePause !== null ? forcePause : gameState.mode === 'playing';
+            gameState.mode = shouldPause ? 'paused' : 'playing';
+            document.getElementById('pause-screen').classList.toggle('hidden', !shouldPause);
+            if (!shouldPause && !isTouchDevice() && canvas.requestPointerLock) {
+                try { canvas.requestPointerLock(); } catch (_) {}
+            } else if (document.exitPointerLock) {
+                try { document.exitPointerLock(); } catch (_) {}
+            }
+        }
+
+        function triggerEnd(won) {
+            if (gameState.mode === 'jumpscare' || gameState.mode === 'ended') return;
+            if (document.exitPointerLock) {
+                try { document.exitPointerLock(); } catch (_) {}
+            }
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('crosshair').classList.add('hidden');
+            document.getElementById('mobile-controls').style.display = 'none';
+            document.getElementById('mobile-look-zone').style.display = 'none';
+            document.getElementById('interact-prompt').style.display = 'none';
+            document.getElementById('warning-indicator').style.opacity = '0';
+
+            const d = t();
+            if (!won) {
+                gameState.mode = 'jumpscare';
+                gameState.jumpscareTimer = 0;
+                audioEngine.playJumpscareShriek();
+                audioEngine.playSonicExeLehmazSound(2.1);
+
+                // تقريب لحماز مباشرة أمام كاميرا الشريكة
+                lehmazRig.floor = gameState.playerFloor;
+                const fwdX = -Math.sin(gameState.yaw);
+                const fwdZ = -Math.cos(gameState.yaw);
+                lehmazRig.root.position.set(
+                    camera.position.x + fwdX * 1.15,
+                    gameState.playerFloor * FLOOR_HEIGHT,
+                    camera.position.z + fwdZ * 1.15
+                );
+                lehmazRig.root.lookAt(camera.position.x, gameState.playerFloor * FLOOR_HEIGHT + 1.5, camera.position.z);
+
+                const flash = document.getElementById('jumpscare-flash');
+                flash.style.opacity = '1';
+                flash.classList.add('active');
+                showToast(d.caughtAlert, 1600);
+
+                setTimeout(() => {
+                    flash.classList.remove('active');
+                    flash.style.opacity = '0';
+                    gameState.mode = 'ended';
+                    document.getElementById('end-title').textContent = d.loseTitle;
+                    document.getElementById('end-message').textContent = d.loseMsg;
+                    document.getElementById('end-screen').classList.remove('hidden');
+                }, 1550);
+            } else {
+                gameState.mode = 'ended';
+                document.getElementById('end-title').textContent = d.winTitle;
+                document.getElementById('end-message').textContent = d.winMsg;
+                document.getElementById('end-screen').classList.remove('hidden');
+            }
+        }
+
+        // ---------------- 8. التفاعل مع الأبواب والمفاتيح والسلالم ----------------
+        function findNearestInteractable() {
+            const px = camera.position.x, pz = camera.position.z;
+            const pf = gameState.playerFloor;
+
+            for (const key of keysList) {
+                if (!key.collected && key.floor === pf && Math.hypot(px - key.x, pz - key.z) < 2.8) {
+                    return { type: 'key', obj: key, label: t().takeKey };
+                }
+            }
+            for (const door of interactiveDoors) {
+                if (door.floor === pf && Math.hypot(px - door.x, pz - door.z) < 3.2) {
+                    if (door.isExit) {
+                        return {
+                            type: 'exit',
+                            obj: door,
+                            label: gameState.keysCollected >= gameState.totalKeys ? t().exitUnlocked : t().exitLocked
+                        };
+                    }
+                    return { type: 'door', obj: door, label: door.isOpen ? t().doorClose : t().doorOpen };
+                }
+            }
+            for (const st of stairsZones) {
+                if (st.floor === pf && Math.hypot(px - st.x, pz - st.z) < 3.2) {
+                    return { type: 'stairs', obj: st, label: st.dir === 'up' ? t().stairsUp : t().stairsDown };
+                }
+            }
+            return null;
+        }
+
+        function triggerInteract() {
+            const item = findNearestInteractable();
+            if (!item) return;
+
+            if (item.type === 'key') {
+                item.obj.collected = true;
+                item.obj.mesh.visible = false;
+                gameState.keysCollected++;
+                audioEngine.playKeyPickup();
+                audioEngine.playMinecraftCaveSound();
+                showToast(t().keyCollected(gameState.keysCollected));
+                updateHUDTexts();
+            } else if (item.type === 'door') {
+                item.obj.isOpen = !item.obj.isOpen;
+                item.obj.targetAngle = item.obj.isOpen ? Math.PI * 0.52 : 0;
+                audioEngine.playDoorCreak(item.obj.isOpen);
+            } else if (item.type === 'stairs') {
+                const targetFloor = item.obj.dir === 'up' ? Math.min(2, gameState.playerFloor + 1) : Math.max(0, gameState.playerFloor - 1);
+                gameState.playerFloor = targetFloor;
+                camera.position.y = targetFloor * FLOOR_HEIGHT + 1.72;
+                audioEngine.playFootstep(false);
+                updateHUDTexts();
+            } else if (item.type === 'exit') {
+                if (gameState.keysCollected >= gameState.totalKeys) {
+                    exitDoorUnlocked = true;
+                    item.obj.isOpen = true;
+                    item.obj.targetAngle = Math.PI * 0.55;
+                    audioEngine.playDoorCreak(true);
+                    triggerEnd(true);
+                } else {
+                    audioEngine.playDoorCreak(false);
+                    showToast(t().exitLocked);
+                }
+            }
+        }
+
+        // ---------------- 9. الأحداث والتحكم (كمبيوتر + لمس) ----------------
+        function isTouchDevice() {
+            return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.innerWidth < 768;
+        }
+
+        document.querySelectorAll('[data-lang]').forEach(btn => {
+            btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => resetGame(true));
+        document.getElementById('restart-btn').addEventListener('click', () => resetGame(true));
+        document.getElementById('restart-pause-btn').addEventListener('click', () => resetGame(true));
+        document.getElementById('resume-btn').addEventListener('click', () => togglePause(false));
+        document.getElementById('hud-pause-btn').addEventListener('click', () => togglePause(true));
+
+        const mapModal = document.getElementById('floor-map-modal');
+        document.getElementById('hud-map-btn').addEventListener('click', () => {
+            gameState.mapOpen = !gameState.mapOpen;
+            mapModal.classList.toggle('hidden', !gameState.mapOpen);
+        });
+        document.getElementById('close-map-btn').addEventListener('click', () => {
+            gameState.mapOpen = false;
+            mapModal.classList.add('hidden');
+        });
+
+        window.addEventListener('keydown', (e) => {
+            // منع تخطي الانترو الإجباري بأي مفتاح
+            if (gameState.mode === 'intro' || gameState.mode === 'jumpscare') {
+                e.preventDefault();
+                return;
+            }
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') input.forward = true;
+            if (e.code === 'KeyS' || e.code === 'ArrowDown') input.backward = true;
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.sprint = true;
+            if (e.code === 'KeyF' && gameState.mode === 'playing') {
+                gameState.flashlightOn = !gameState.flashlightOn;
+                updateHUDTexts();
+            }
+            if (e.code === 'KeyE' && gameState.mode === 'playing') triggerInteract();
+            if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') input.forward = false;
+            if (e.code === 'KeyS' || e.code === 'ArrowDown') input.backward = false;
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.sprint = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (gameState.mode !== 'playing' || document.pointerLockElement !== canvas) return;
+            gameState.yaw -= e.movementX * 0.0024;
+            gameState.pitch = Math.max(-1.35, Math.min(1.35, gameState.pitch - e.movementY * 0.0024));
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameState.mode !== 'playing') return;
+            if (!isTouchDevice() && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+                try { canvas.requestPointerLock(); } catch (_) {}
+            }
+            triggerInteract();
+        });
+
+        // عصا التحكم باللمس
+        const joyBase = document.getElementById('joystick-base');
+        const joyStick = document.getElementById('joystick-stick');
+        let joyActive = false, joyCenter = { x: 0, y: 0 };
+
+        joyBase.addEventListener('touchstart', (e) => {
+            const touch = e.changedTouches[0];
+            const rect = joyBase.getBoundingClientRect();
+            joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+            joyActive = true;
+        }, { passive: true });
+
+        joyBase.addEventListener('touchmove', (e) => {
+            if (!joyActive) return;
+            const touch = e.changedTouches[0];
+            const dx = touch.clientX - joyCenter.x;
+            const dy = touch.clientY - joyCenter.y;
+            const maxR = 42;
+            const dist = Math.hypot(dx, dy);
+            const clamped = Math.min(dist, maxR);
+            const angle = Math.atan2(dy, dx);
+            const sx = Math.cos(angle) * clamped;
+            const sy = Math.sin(angle) * clamped;
+            joyStick.style.transform = `translate(${sx}px, ${sy}px)`;
+            input.joyX = sx / maxR;
+            input.joyY = sy / maxR;
+        }, { passive: true });
+
+        const resetJoy = () => {
+            joyActive = false;
+            input.joyX = 0;
+            input.joyY = 0;
+            joyStick.style.transform = 'translate(0px, 0px)';
+        };
+        joyBase.addEventListener('touchend', resetJoy);
+        joyBase.addEventListener('touchcancel', resetJoy);
+
+        // سحب الكاميرا باللمس
+        const lookZone = document.getElementById('mobile-look-zone');
+        let lastLook = null;
+        lookZone.addEventListener('touchstart', (e) => {
+            const tTouch = e.changedTouches[0];
+            lastLook = { x: tTouch.clientX, y: tTouch.clientY };
+        }, { passive: true });
+        lookZone.addEventListener('touchmove', (e) => {
+            if (!lastLook || gameState.mode !== 'playing') return;
+            const tTouch = e.changedTouches[0];
+            const dx = tTouch.clientX - lastLook.x;
+            const dy = tTouch.clientY - lastLook.y;
+            gameState.yaw -= dx * 0.0065;
+            gameState.pitch = Math.max(-1.35, Math.min(1.35, gameState.pitch - dy * 0.0065));
+            lastLook = { x: tTouch.clientX, y: tTouch.clientY };
+        }, { passive: true });
+        lookZone.addEventListener('touchend', () => { lastLook = null; });
+
+        document.getElementById('mob-interact').addEventListener('click', triggerInteract);
+        document.getElementById('mob-flashlight').addEventListener('click', () => {
+            gameState.flashlightOn = !gameState.flashlightOn;
+            updateHUDTexts();
+        });
+        document.getElementById('mob-sprint').addEventListener('touchstart', () => { input.mobileSprint = true; }, { passive: true });
+        document.getElementById('mob-sprint').addEventListener('touchend', () => { input.mobileSprint = false; });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ---------------- 10. حلقة التحديث والرسم الرئيسية ----------------
+        let lastTime = performance.now();
+        let stepTimer = 0;
+
+        function collidesWithWall(nx, nz, floorIdx) {
+            const pad = 0.55;
+            for (const w of wallColliders) {
+                if (w.floor !== floorIdx) continue;
+                if (nx > w.minX - pad && nx < w.maxX + pad && nz > w.minZ - pad && nz < w.maxZ + pad) {
+                    return true;
+                }
+            }
+            for (const d of interactiveDoors) {
+                if (d.floor !== floorIdx || d.isOpen) continue;
+                if (Math.hypot(nx - d.x, nz - d.z) < 1.15) return true;
+            }
+            return false;
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            // وميض الإضاءة
+            flickeringLights.forEach(fl => {
+                const flick = Math.sin(now * 0.012 + fl.phase) * 0.35 + (Math.random() > 0.96 ? -0.9 : 0);
+                fl.light.intensity = Math.max(0.15, fl.base + flick);
+            });
+
+            // دوران الأبواب التفاعلية
+            interactiveDoors.forEach(d => {
+                d.pivot.rotation.y += (d.targetAngle - d.pivot.rotation.y) * Math.min(1, dt * 7);
+            });
+
+            // دوران المفاتيح
+            keysList.forEach(k => {
+                if (!k.collected) {
+                    k.mesh.rotation.y += dt * 2.2;
+                    k.mesh.position.y = k.floor * FLOOR_HEIGHT + 1.2 + Math.sin(now * 0.004 + k.id) * 0.14;
+                }
+            });
+
+            if (gameState.mode === 'intro') {
+                gameState.introTimer += dt;
+                camera.position.z = Math.max(12.0, camera.position.z - dt * 0.88);
+                camera.rotation.set(Math.sin(now * 0.002) * 0.03, Math.sin(now * 0.0012) * 0.08, 0);
+                flashlight.intensity = Math.random() > 0.88 ? 0.4 : 3.6;
+
+                const nextStep = Math.floor(gameState.introTimer / 3.2);
+                if (nextStep !== gameState.introStepIndex) {
+                    gameState.introStepIndex = nextStep;
+                    if (gameState.introTimer >= gameState.introDuration) {
+                        startGameplay();
+                    } else if (nextStep < t().introSteps.length) {
+                        updateIntroCaption();
+                        if (nextStep === 1) audioEngine.playMinecraftCaveSound();
+                        if (nextStep === 2) audioEngine.playSonicExeLehmazSound(1.1);
+                    }
+                }
+                if (gameState.introTimer >= gameState.introDuration) {
+                    startGameplay();
+                }
+                renderer.render(scene, camera);
+                return;
+            }
+
+            if (gameState.mode === 'jumpscare') {
+                gameState.jumpscareTimer += dt;
+                const shakeX = (Math.random() - 0.5) * 0.32;
+                const shakeY = (Math.random() - 0.5) * 0.32;
+                camera.position.x += shakeX * 0.25;
+                camera.position.y += shakeY * 0.25;
+                camera.rotation.z = (Math.random() - 0.5) * 0.28;
+                lehmazRig.rightArm.rotation.x = -1.45 + Math.sin(now * 0.04) * 0.35;
+                lehmazRig.head.rotation.z = Math.sin(now * 0.05) * 0.42;
+
+                const faceImg = document.getElementById('jumpscare-face-img');
+                if (faceImg) {
+                    const scale = 1.05 + Math.min(0.45, gameState.jumpscareTimer * 0.32) + (Math.random() - 0.5) * 0.12;
+                    faceImg.style.transform = `scale(${scale.toFixed(2)}) translate(${(Math.random() - 0.5) * 26}px, ${(Math.random() - 0.5) * 26}px)`;
+                }
+                renderer.render(scene, camera);
+                return;
+            }
+
+            if (gameState.mode === 'playing' && !gameState.mapOpen) {
+                // حركة الشريكة
+                let moveForward = (input.forward ? 1 : 0) - (input.backward ? 1 : 0) - input.joyY;
+                let moveRight = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.joyX;
+                const mag = Math.hypot(moveForward, moveRight);
+                if (mag > 1) { moveForward /= mag; moveRight /= mag; }
+
+                const wantsSprint = (input.sprint || input.mobileSprint) && mag > 0.1 && gameState.stamina > 3;
+                const speed = wantsSprint ? 7.3 : 4.4;
+
+                if (wantsSprint) {
+                    gameState.stamina = Math.max(0, gameState.stamina - dt * 26);
+                } else {
+                    gameState.stamina = Math.min(100, gameState.stamina + dt * 15);
+                }
+                document.getElementById('stamina-fill').style.width = `${gameState.stamina}%`;
+
+                const sinY = Math.sin(gameState.yaw);
+                const cosY = Math.cos(gameState.yaw);
+                const dx = (-sinY * moveForward + cosY * moveRight) * speed * dt;
+                const dz = (-cosY * moveForward - sinY * moveRight) * speed * dt;
+
+                if (!collidesWithWall(camera.position.x + dx, camera.position.z, gameState.playerFloor)) {
+                    camera.position.x += dx;
+                }
+                if (!collidesWithWall(camera.position.x, camera.position.z + dz, gameState.playerFloor)) {
+                    camera.position.z += dz;
+                }
+
+                // حدود المدرسة
+                camera.position.x = Math.max(-13.2, Math.min(13.2, camera.position.x));
+                camera.position.z = Math.max(-16.0, Math.min(16.0, camera.position.z));
+
+                // اهتزاز المشي والذراع
+                if (mag > 0.08) {
+                    gameState.walkPhase += dt * (wantsSprint ? 13 : 8.5);
+                    stepTimer -= dt;
+                    if (stepTimer <= 0) {
+                        audioEngine.playFootstep(wantsSprint);
+                        stepTimer = wantsSprint ? 0.28 : 0.46;
+                    }
+                }
+                const bob = Math.sin(gameState.walkPhase) * (mag > 0.08 ? 0.065 : 0.01);
+                camera.position.y = gameState.playerFloor * FLOOR_HEIGHT + 1.72 + bob;
+                camera.rotation.set(gameState.pitch, gameState.yaw, 0);
+                playerArmGroup.position.set(Math.cos(gameState.walkPhase * 0.5) * 0.025, bob * 0.8, 0);
+
+                flashlight.intensity = gameState.flashlightOn
+                    ? (Math.random() > 0.985 ? 0.6 : 3.7)
+                    : 0;
+
+                // تحديث القسم الحالي
+                const newDept = detectDepartment(camera.position.x, camera.position.z);
+                if (newDept !== gameState.currentDept) {
+                    gameState.currentDept = newDept;
+                    updateHUDTexts();
+                }
+
+                // مؤشر التفاعل
+                const near = findNearestInteractable();
+                const promptEl = document.getElementById('interact-prompt');
+                const crossEl = document.getElementById('crosshair');
+                if (near) {
+                    promptEl.style.display = 'block';
+                    promptEl.textContent = `${t().interactKey} — ${near.label}`;
+                    crossEl.classList.add('active');
+                } else {
+                    promptEl.style.display = 'none';
+                    crossEl.classList.remove('active');
+                }
+
+                // مطاردة لحماز
+                const lehmazSpeed = 3.15 + gameState.keysCollected * 0.45;
+                const targetY = lehmazRig.floor * FLOOR_HEIGHT;
+                lehmazRig.root.position.y += (targetY - lehmazRig.root.position.y) * Math.min(1, dt * 4);
+
+                const toX = camera.position.x - lehmazRig.root.position.x;
+                const toZ = camera.position.z - lehmazRig.root.position.z;
+                const horizDist = Math.hypot(toX, toZ);
+                const floorDiff = Math.abs(lehmazRig.floor - gameState.playerFloor);
+
+                if (horizDist > 0.1) {
+                    lehmazRig.root.position.x += (toX / horizDist) * lehmazSpeed * dt;
+                    lehmazRig.root.position.z += (toZ / horizDist) * lehmazSpeed * dt;
+                    lehmazRig.root.rotation.y = Math.atan2(toX, toZ);
+                }
+
+                // تبديل طابق لحماز أحياناً لزيادة التوتر
+                if (floorDiff > 0 && Math.random() < dt * 0.16) {
+                    lehmazRig.floor = gameState.playerFloor;
+                }
+
+                // حركة لحماز المفصلية والفأس
+                const limp = Math.sin(now * 0.0085);
+                lehmazRig.leftLeg.rotation.x = limp * 0.55;
+                lehmazRig.rightLeg.rotation.x = -limp * 0.45;
+                lehmazRig.leftArm.rotation.x = -limp * 0.4;
+                lehmazRig.rightArm.rotation.x = Math.sin(now * 0.012) * 0.75 - 0.5;
+                lehmazRig.head.rotation.z = Math.cos(now * 0.006) * 0.18;
+
+                // مؤثرات القرب والخطر
+                const effectiveDist = floorDiff === 0 ? horizDist : horizDist + 24;
+                const danger = Math.max(0, Math.min(1, 1 - effectiveDist / 16));
+                document.getElementById('danger-pulse').style.boxShadow = `inset 0 0 ${70 + danger * 95}px rgba(220, 20, 20, ${danger * 0.75})`;
+                document.getElementById('glitch-overlay').style.opacity = danger > 0.55 ? (Math.random() * danger * 0.65).toFixed(2) : '0';
+                document.getElementById('warning-indicator').style.opacity = danger > 0.58 ? '1' : '0';
+
+                audioEngine.update(dt, effectiveDist, true);
+
+                if (floorDiff === 0 && horizDist < 1.55) {
+                    triggerEnd(false);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        applyLanguage('ar');
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
